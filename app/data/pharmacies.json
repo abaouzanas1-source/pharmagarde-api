@@ -1,0 +1,9 @@
+[
+  {"id": 1, "name": "Pharmacie Talborjt Centre", "district": "talborjt", "address": "Rue de Marrakech, Talborjt", "phone": "+212 528 00 00 01"},
+  {"id": 2, "name": "Pharmacie du Marche", "district": "talborjt", "address": "Avenue 29 Fevrier, Talborjt", "phone": "+212 528 00 00 02"},
+  {"id": 3, "name": "Pharmacie Al Amal", "district": "talborjt", "address": "Rue Allal Ben Abdellah, Talborjt", "phone": "+212 528 00 00 03"},
+  {"id": 4, "name": "Pharmacie Dakhla", "district": "dakhla", "address": "Avenue Hassan I, Dakhla", "phone": "+212 528 00 00 04"},
+  {"id": 5, "name": "Pharmacie de l'Universite", "district": "dakhla", "address": "Near the university, Dakhla", "phone": "+212 528 00 00 05"},
+  {"id": 6, "name": "Pharmacie Hay Mohammadi", "district": "hay-mohammadi", "address": "Main avenue, Hay Mohammadi", "phone": "+212 528 00 00 06"},
+  {"id": 7, "name": "Pharmacie Annour", "district": "hay-mohammadi", "address": "Block B, Hay Mohammadi", "phone": "+212 528 00 00 07"}
+]
