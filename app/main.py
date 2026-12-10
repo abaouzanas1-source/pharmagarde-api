@@ -21,3 +21,10 @@ def list_pharmacies(district: str | None = None):
     if district and district not in schedule.DISTRICTS:
         raise HTTPException(404, f"unknown district, use one of {schedule.DISTRICTS}")
     return [p for p in schedule.PHARMACIES if district in (None, p["district"])]
+
+
+@app.get("/pharmacies/on-duty")
+def pharmacy_on_duty(district: str):
+    if district not in schedule.DISTRICTS:
+        raise HTTPException(404, f"unknown district, use one of {schedule.DISTRICTS}")
+    return schedule.on_duty(district)
