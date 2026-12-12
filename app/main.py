@@ -1,9 +1,49 @@
 """PharmaGarde Agadir: find the pharmacy on duty tonight."""
-from fastapi import FastAPI, HTTPException
+import time
+import uuid
 
-from app import config, schedule
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
+from app import config, logs, schedule
+
+log = logs.setup()
 app = FastAPI(title="PharmaGarde Agadir API", version=config.APP_VERSION)
+
+
+@app.middleware("http")
+async def observe(request: Request, call_next):
+    """Time and log every request."""
+    request_id = uuid.uuid4().hex[:12]
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        log.exception("unexpected error", extra={"fields": {"request_id": request_id}})
+        response = JSONResponse({"detail": "internal error"}, status_code=500)
+    seconds = time.perf_counter() - start
+
+    route = request.scope.get("route")
+    path = route.path if route else "unknown"
+    response.headers["X-Request-ID"] = request_id
+    if path == "/health":
+        return response  # called every few seconds by the tools, not by users
+
+    status = response.status_code
+    write = log.error if status >= 500 else log.warning if status >= 400 else log.info
+    write(
+        "request finished",
+        extra={
+            "fields": {
+                "request_id": request_id,
+                "method": request.method,
+                "path": path,
+                "status": status,
+                "duration_ms": round(seconds * 1000, 1),
+            }
+        },
+    )
+    return response
 
 
 @app.get("/health")

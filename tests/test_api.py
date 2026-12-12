@@ -1,9 +1,11 @@
+import json
+import logging
 from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import schedule
+from app import logs, schedule
 from app.main import app
 
 client = TestClient(app)
@@ -39,3 +41,10 @@ def test_shift_does_not_change_at_midnight():
     next_day = schedule.on_duty("talborjt", datetime(2026, 12, 11, 9, 0))
     assert evening == night
     assert next_day["id"] != night["id"]
+
+
+def test_logs_are_json():
+    record = logging.LogRecord("x", logging.WARNING, "", 0, "hello", None, None)
+    record.fields = {"status": 404}
+    entry = json.loads(logs.JsonFormatter().format(record))
+    assert (entry["level"], entry["message"], entry["status"]) == ("warning", "hello", 404)
