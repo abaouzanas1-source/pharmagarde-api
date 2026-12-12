@@ -1,14 +1,21 @@
 """PharmaGarde Agadir: find the pharmacy on duty tonight."""
 import time
 import uuid
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from app import config, logs, schedule
 
 log = logs.setup()
 app = FastAPI(title="PharmaGarde Agadir API", version=config.APP_VERSION)
+
+
+class Report(BaseModel):
+    pharmacy_id: int
+    reason: Literal["closed", "wrong_phone", "wrong_address"]
 
 
 @app.middleware("http")
@@ -68,3 +75,14 @@ def pharmacy_on_duty(district: str):
     if district not in schedule.DISTRICTS:
         raise HTTPException(404, f"unknown district, use one of {schedule.DISTRICTS}")
     return schedule.on_duty(district)
+
+
+@app.post("/reports", status_code=201)
+def report_wrong_information(report: Report):
+    if report.pharmacy_id not in {p["id"] for p in schedule.PHARMACIES}:
+        raise HTTPException(404, "unknown pharmacy")
+    log.warning(
+        "wrong information reported",
+        extra={"fields": {"pharmacy_id": report.pharmacy_id, "reason": report.reason}},
+    )
+    return {"pharmacy_id": report.pharmacy_id, "status": "being checked"}

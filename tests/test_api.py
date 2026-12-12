@@ -43,6 +43,13 @@ def test_shift_does_not_change_at_midnight():
     assert next_day["id"] != night["id"]
 
 
+def test_bad_report_is_refused():
+    body = {"pharmacy_id": 4, "reason": "i do not like it"}
+    assert client.post("/reports", json=body).status_code == 422
+    body = {"pharmacy_id": 999, "reason": "closed"}
+    assert client.post("/reports", json=body).status_code == 404
+
+
 def test_logs_are_json():
     record = logging.LogRecord("x", logging.WARNING, "", 0, "hello", None, None)
     record.fields = {"status": 404}
