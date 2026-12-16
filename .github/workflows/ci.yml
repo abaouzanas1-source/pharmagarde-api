@@ -37,3 +37,15 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest -v
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build --build-arg APP_VERSION=${{ github.ref_name }} -t pharmagarde-api .
+      - name: Start the image and call /health
+        run: |
+          docker run -d --name api -p 8000:8000 pharmagarde-api
+          curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8000/health
