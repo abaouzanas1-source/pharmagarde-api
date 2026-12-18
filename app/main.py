@@ -4,10 +4,11 @@ import uuid
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 
-from app import config, logs, schedule
+from app import config, logs, metrics, schedule
 
 log = logs.setup()
 app = FastAPI(title="PharmaGarde Agadir API", version=config.APP_VERSION)
@@ -20,7 +21,7 @@ class Report(BaseModel):
 
 @app.middleware("http")
 async def observe(request: Request, call_next):
-    """Time and log every request."""
+    """Count, time and log every request."""
     request_id = uuid.uuid4().hex[:12]
     start = time.perf_counter()
     try:
@@ -30,13 +31,16 @@ async def observe(request: Request, call_next):
         response = JSONResponse({"detail": "internal error"}, status_code=500)
     seconds = time.perf_counter() - start
 
+    # The route template keeps the number of label values small.
     route = request.scope.get("route")
     path = route.path if route else "unknown"
     response.headers["X-Request-ID"] = request_id
-    if path == "/health":
+    if path in ("/metrics", "/health"):
         return response  # called every few seconds by the tools, not by users
 
     status = response.status_code
+    metrics.REQUESTS.labels(request.method, path, status).inc()
+    metrics.DURATION.labels(path).observe(seconds)
     write = log.error if status >= 500 else log.warning if status >= 400 else log.info
     write(
         "request finished",
@@ -81,8 +85,14 @@ def pharmacy_on_duty(district: str):
 def report_wrong_information(report: Report):
     if report.pharmacy_id not in {p["id"] for p in schedule.PHARMACIES}:
         raise HTTPException(404, "unknown pharmacy")
+    metrics.REPORTS.labels(report.reason).inc()
     log.warning(
         "wrong information reported",
         extra={"fields": {"pharmacy_id": report.pharmacy_id, "reason": report.reason}},
     )
     return {"pharmacy_id": report.pharmacy_id, "status": "being checked"}
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

@@ -43,11 +43,23 @@ def test_shift_does_not_change_at_midnight():
     assert next_day["id"] != night["id"]
 
 
+def test_report_is_accepted_and_counted():
+    body = {"pharmacy_id": 4, "reason": "closed"}
+    assert client.post("/reports", json=body).status_code == 201
+    assert 'pharmagarde_reports_total{reason="closed"}' in client.get("/metrics").text
+
+
 def test_bad_report_is_refused():
     body = {"pharmacy_id": 4, "reason": "i do not like it"}
     assert client.post("/reports", json=body).status_code == 422
     body = {"pharmacy_id": 999, "reason": "closed"}
     assert client.post("/reports", json=body).status_code == 404
+
+
+def test_requests_are_counted_by_status():
+    client.get("/pharmacies")
+    text = client.get("/metrics").text
+    assert 'http_requests_total{method="GET",path="/pharmacies",status="200"}' in text
 
 
 def test_logs_are_json():
