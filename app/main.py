@@ -78,7 +78,11 @@ def list_pharmacies(district: str | None = None):
 def pharmacy_on_duty(district: str):
     if district not in schedule.DISTRICTS:
         raise HTTPException(404, f"unknown district, use one of {schedule.DISTRICTS}")
-    return schedule.on_duty(district)
+    try:
+        return schedule.on_duty(district)
+    except schedule.ScheduleUnavailable as error:
+        log.error(str(error), extra={"fields": {"district": district}})
+        raise HTTPException(503, "duty schedule unavailable, try again") from error
 
 
 @app.post("/reports", status_code=201)

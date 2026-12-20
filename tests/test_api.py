@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from app import logs, schedule
+from app import config, logs, schedule
 from app.main import app
 
 client = TestClient(app)
@@ -41,6 +41,12 @@ def test_shift_does_not_change_at_midnight():
     next_day = schedule.on_duty("talborjt", datetime(2026, 12, 11, 9, 0))
     assert evening == night
     assert next_day["id"] != night["id"]
+
+
+def test_schedule_failure_returns_503(monkeypatch):
+    monkeypatch.setattr(config, "ERROR_RATE", 1.0)
+    response = client.get("/pharmacies/on-duty", params={"district": "dakhla"})
+    assert response.status_code == 503
 
 
 def test_report_is_accepted_and_counted():
