@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s      # short, to see the demo traffic quickly
+  evaluation_interval: 5s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: pharmagarde-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]   # service name in docker-compose.yml
