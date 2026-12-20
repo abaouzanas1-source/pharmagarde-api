@@ -1,0 +1,21 @@
+groups:
+  - name: pharmagarde
+    rules:
+      - alert: ApiDown
+        expr: up{job="pharmagarde-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: PharmaGarde API does not answer
+
+      # "for: 1m" avoids an alert for only one bad request.
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[1m]))
+            / sum(rate(http_requests_total[1m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 5% of the requests fail
