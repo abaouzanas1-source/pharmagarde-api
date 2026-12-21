@@ -1,0 +1,37 @@
+// 1. Find the container of our API (not the other tools).
+discovery.docker "api" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=pharmagarde", "com.docker.compose.service=api"]
+  }
+}
+
+// 2. Read its logs.
+loki.source.docker "api" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.api.targets
+  labels     = {service = "pharmagarde-api"}
+  forward_to = [loki.process.json.receiver]
+}
+
+// 3. Take "level" from the JSON and make it a label, to filter on it.
+loki.process "json" {
+  stage.json {
+    expressions = {level = "level"}
+  }
+
+  stage.labels {
+    values = {level = "level"}
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// 4. Send everything to Loki.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
