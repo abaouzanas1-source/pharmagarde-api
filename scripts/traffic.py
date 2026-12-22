@@ -9,7 +9,8 @@ import time
 from collections import Counter
 from urllib import error, request
 
-API = "http://localhost:8000"
+# Not "localhost": Windows tries IPv6 first and loses 2 seconds on every call.
+API = "http://127.0.0.1:8000"
 DISTRICTS = ["talborjt", "dakhla", "hay-mohammadi"]
 
 
