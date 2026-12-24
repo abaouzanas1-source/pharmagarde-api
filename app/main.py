@@ -22,7 +22,7 @@ class Report(BaseModel):
 @app.middleware("http")
 async def observe(request: Request, call_next):
     """Count, time and log every request."""
-    request_id = uuid.uuid4().hex[:12]
+    request_id = request.state.request_id = uuid.uuid4().hex[:12]
     start = time.perf_counter()
     try:
         response = await call_next(request)
@@ -75,13 +75,15 @@ def list_pharmacies(district: str | None = None):
 
 
 @app.get("/pharmacies/on-duty")
-def pharmacy_on_duty(district: str):
+def pharmacy_on_duty(district: str, request: Request):
     if district not in schedule.DISTRICTS:
         raise HTTPException(404, f"unknown district, use one of {schedule.DISTRICTS}")
     try:
         return schedule.on_duty(district)
     except schedule.ScheduleUnavailable as error:
-        log.error(str(error), extra={"fields": {"district": district}})
+        # Same request_id as the "request finished" log, to find both together.
+        fields = {"request_id": request.state.request_id, "district": district}
+        log.error(str(error), extra={"fields": fields})
         raise HTTPException(503, "duty schedule unavailable, try again") from error
 
 
